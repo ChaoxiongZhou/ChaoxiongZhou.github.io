@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoRD-DST · 周超雄</title>
+<meta name="description" content="CoRD-DST 论文详解。通过原论文框架图、消融实验和交互图表，了解上下文排序与动态对比解码如何改善少样本对话状态追踪。">
+<style>
+:root{--paper:#faf9f5;--ink:#232421;--text:#43443f;--gray:#716e66;--line:#e3dfd5;--rust:#ac4b2b;--serif:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover b,summary:hover .headline{color:var(--rust)}
+:focus-visible{outline:2px solid var(--rust);outline-offset:4px}
+header{position:sticky;top:0;background:var(--paper);z-index:1}
+nav,footer,.contacts,figure,summary,.job,.title{display:flex;align-items:center}
+nav{max-width:1180px;margin:auto;padding:0 4%;height:68px;gap:28px;font-size:14px}
+.brand{margin-right:auto;font:650 13px/1.3 Arial,sans-serif;letter-spacing:.13em;display:flex;align-items:center;gap:10px}
+.brand svg{width:25px;color:var(--rust)}
+main,footer{max-width:816px;width:90%;margin:auto}
+main,footer{max-width:740px}
+main{padding-top:24px}
+.back,.links a{font-size:14px;color:var(--rust)}
+.back:hover,.links a:hover{text-decoration:underline;text-underline-offset:4px}
+.meta,small,.affil,.authors,caption{font-size:14px;line-height:1.6;color:var(--gray)}
+.meta{margin:35px 0 11px;font:13px/1.6 Menlo,monospace;letter-spacing:.04em;color:var(--rust)}
+h1,h2{font:500 37px/1.26 var(--serif);margin:0 0 16px;letter-spacing:-.018em;text-wrap:balance}
+h2{font-size:26px}
+h3{font-size:17px;line-height:1.55;margin:23px 0 4px}
+p{line-height:1.78;margin:8px 0 14px;color:var(--text)}
+html[lang=en] p{line-height:1.64}
+.lead{font-size:19px;margin-bottom:20px}
+.authors,.affil{margin:4px 0}
+.authors{color:var(--ink);font-size:15px}
+.links,footer{display:flex;gap:22px;margin-top:18px}
+section{margin:34px 0 0;padding:28px 0 0;border-top:1px solid var(--line);scroll-margin-top:65px}
+pre{padding:24px;border-radius:12px;background:#f3f1e8;border:1px solid var(--line)}
+button{font-size:14px;line-height:1.5;font-family:inherit;cursor:pointer;padding:8px 15px;border:1px solid #d9d6c9;border-radius:20px;background:transparent;color:var(--text)}
+button[aria-pressed=true]{background:#30312b;color:white;border-color:#30312b}
+button:hover{border-color:var(--rust)}
+small{display:block;font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+caption{text-align:left;margin:12px 0 6px}
+th,td{font-weight:400;text-align:right;border-bottom:1px solid var(--line);padding:9px 6px}
+th:first-child{text-align:left}
+thead th{font-size:13px;color:var(--gray)}
+td b{color:var(--rust)}
+pre{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.65 Menlo,monospace}
+footer{border-top:1px solid var(--line);justify-content:space-between;color:var(--gray);padding:20px 0 32px;font:12px/1.6 Menlo,monospace}
+#language{color:var(--rust);font:600 13px/1.5 system-ui;background:none;border:none;border-left:1px solid var(--line);border-radius:0;padding:0 0 0 14px}
+@media(max-width:700px){
+nav{height:58px;gap:14px;padding:0 5%;font-size:13px}
+.brand{font-size:11px;letter-spacing:.07em;gap:6px}
+main{padding-top:10px}
+h1{font-size:30px}
+h2{font-size:23px}
+.meta{margin-top:24px}
+.lead{font-size:17px}
+pre{padding:16px}
+table{font-size:14px}
+th,td{padding:8px 3px}
+}
+@media(max-width:545px){
+.brand{font-size:0;gap:0}
+nav{gap:clamp(8px,3vw,15px)}
+#language{padding-left:9px}
+}
+@media(max-width:375px){
+nav{font-size:12px;gap:8px}
+h1{font-size:26px}
+pre{padding:12px}
+button{padding:7px 10px}
+table{font-size:13px}
+}
+
+.contents,.stages,.dataset,.legend,.viewer-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.contents{margin-top:22px;font-size:14px;color:var(--gray);gap:8px 22px}
+.contents a:hover{text-decoration:underline;text-underline-offset:4px}
+section{scroll-margin-top:72px}
+.paperfig{display:block;width:100%;min-width:0;margin:20px auto}
+.paperfig a{background:white;border:1px solid var(--line);border-radius:9px;display:block;cursor:zoom-in;overflow:hidden;padding:9px}
+.paperfig a:hover{border-color:#ba795b}
+.paperfig img{width:100%;height:auto;display:block}
+figcaption{font-size:13px;line-height:1.65;color:var(--gray);margin-top:9px}
+.narrow{max-width:490px}
+.medium{max-width:560px}
+.twoplots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.twoplots figure{margin:4px 0 0}
+.stages{margin:21px 0 12px}
+.framework{margin-top:0}
+.framework a{padding:0;position:relative;width:100%}
+.framework a[hidden]{display:none}
+.equation{font:italic 20px Georgia,serif;text-align:center;margin:18px auto}
+.equation sub,.equation sup{font-size:.65em}
+.chart{background:#f4f2ea;border:1px solid var(--line);border-radius:10px;padding:22px;margin:22px 0}
+.legend{font-size:13px;gap:15px;color:var(--gray);margin:18px 0 10px}
+.legend span:first-child{margin-right:auto}
+.legend span:not(:first-child):before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;background:var(--bar)}
+.legend span:nth-child(2),.bar:nth-of-type(1){--bar:#a4ad9e}
+.legend span:nth-child(3),.bar:nth-of-type(2){--bar:#486d66}
+.legend span:nth-child(4),.bar:nth-of-type(3){--bar:#b55632}
+.group{display:grid;grid-template-columns:42px 1fr;row-gap:5px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.group>b{grid-row:1/4;font-size:14px}
+.bar{height:18px;display:flex;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.bar i{background:var(--bar);height:12px;width:var(--n);margin-right:8px;border-radius:0 2px 2px 0;transition:width .48s ease}
+td b{color:var(--rust)}
+#viewer{width:min(96vw,1560px);padding:0;max-height:96dvh;border:0;border-radius:10px;background:white}
+#viewer::backdrop{background:#171810bb}
+.viewer-tools{justify-content:flex-end;padding:9px 13px;border-bottom:1px solid var(--line)}
+.canvas{height:calc(94dvh - 64px);overflow:auto;overscroll-behavior:contain}
+.canvas img{width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.canvas.large img{height:auto;width:max(145%,1100px);cursor:zoom-out}
+html:has(dialog[open]){overflow:hidden}
+@media(max-width:620px){
+.twoplots{grid-template-columns:1fr}
+.chart{padding:14px}
+.contents{gap:6px 14px}
+.stages,.dataset{gap:5px}
+.stages button,.dataset button{font-size:12px;padding:7px 10px}
+.legend{gap:9px;font-size:12px}
+.group{grid-template-columns:31px 1fr}
+.bar i{margin-right:5px}
+h2{text-wrap:pretty}
+}
+@media(max-width:380px){.stages button{padding:6px 7px}.bar{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+#cases h2{margin-bottom:22px}
+.case-heading{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.case-heading h3{margin:0}
+.source-fig{color:var(--rust);font-size:14px;cursor:zoom-in;white-space:nowrap}
+.source-fig:hover{text-decoration:underline;text-underline-offset:3px}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:15px 0 10px}
+.comparison div{background:#f4f2eb;padding:13px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.comparison dt{font-size:13px;line-height:1.5;color:#65625a}
+.comparison dd{margin:0;font:500 22px/1.35 var(--serif)}
+.comparison div:last-child dd{color:#246453}
+.finding{font-size:15px;margin:0}
+.finding+.case-heading{margin-top:25px;border-top:1px solid var(--line);padding-top:24px}
+@media(max-width:480px){
+.comparison div{padding:11px 12px}
+.comparison dt{font-size:12px}
+.comparison dd{font-size:19px}
+.case-heading h3{font-size:16px}
+}
+
+#walkthrough:not([hidden]){display:grid;grid-template-columns:1.34fr 1fr;gap:clamp(22px,3vw,38px);align-items:start;margin:35px auto 25px;scroll-margin-top:80px}
+.film-left{min-width:0}
+.film-frame{border:1px solid var(--line);overflow:hidden;border-radius:15px;background:#faf9f5;cursor:pointer;user-select:none}
+#diagram{display:block;width:100%;height:auto;color:var(--ink)}
+#diagram text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#diagram .literary{font-family:var(--serif)}
+#diagram .numerals{font-variant-numeric:tabular-nums}
+.film-tools{display:flex;gap:12px;align-items:center;margin-top:10px}
+#film-toggle{width:36px;height:36px;display:grid;place-items:center;border:0;flex:none;padding:0;background:#efede5;color:var(--ink)}
+#film-toggle:hover{background:#e8e3d8}
+#film-seek{flex:1;min-width:0;width:100%;height:32px;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;accent-color:var(--rust)}
+#film-seek::-webkit-slider-runnable-track{background:linear-gradient(to right,#c35e38 var(--pct),#d9d5c9 var(--pct));height:4px;border-radius:3px}
+#film-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#c35e38;height:14px;width:14px;margin-top:-5px;border-radius:50%}
+#film-time{font:12px Menlo,monospace;color:var(--gray);white-space:nowrap}
+.film-parts{list-style:none;margin:0;padding:0;display:grid;align-self:stretch;grid-template-rows:repeat(5,1fr)}
+.film-parts li{position:relative;display:flex;border-bottom:1px solid #dcd8cd}
+.film-parts button{width:100%;text-align:left;border-radius:0;display:grid;align-content:center;grid-template-columns:27px 1fr;border:0;padding:11px 0;font-size:15px;line-height:1.38;color:var(--text);background:none}
+.film-parts li:first-child button{padding-top:2px}
+.film-parts button span{font:12px/1.7 Menlo,monospace;color:#928c80}
+.film-parts button b{font-weight:600;font-size:16px}
+.film-parts button em{grid-column:2;font-style:normal;color:#68665e;font-size:14px;line-height:1.5;margin-top:4px}
+.film-parts button[aria-current=step] b,.film-parts button[aria-current=step] em{color:var(--ink)}
+.film-parts button[aria-current=step] span,.film-parts button:hover b{color:var(--rust)}
+.film-parts li:after{content:"";position:absolute;bottom:-1px;height:2px;background:#c35e38;width:100%;transform-origin:left;transform:scaleX(var(--elapsed,0));pointer-events:none}
+@media(min-width:855px){#walkthrough:not([hidden]){position:relative;width:min(90vw,940px);left:50%;transform:translateX(-50%)}}
+@media(max-width:960px) and (min-width:751px){.film-parts button{padding:8px 0}.film-parts button em{font-size:13px;line-height:1.38}.film-parts button b{font-size:15px}}
+@media(max-width:750px){
+#walkthrough:not([hidden]){grid-template-columns:minmax(0,1fr);gap:9px;margin-top:24px;max-width:510px;scroll-margin-top:65px}
+.film-tools{margin-top:6px}
+.film-parts{grid-template-columns:repeat(5,1fr);grid-template-rows:auto;gap:6px;position:relative;padding-bottom:65px}
+.film-parts li{position:static;border:0}
+.film-parts li:after{display:none}
+.film-parts button,.film-parts li:first-child button{display:block;text-align:center;padding:6px 0 8px;border-bottom:2px solid #e5e1d7;line-height:1.5}
+.film-parts button[aria-current=step]{border-color:#bc5431}
+.film-parts button b{display:none}
+.film-parts button span{font-size:14px}
+.film-parts button[aria-current=step] b{display:block;position:absolute;left:0;top:51px;font-size:16px;text-align:left;pointer-events:none}
+.film-parts button em{display:none}
+.film-parts button[aria-current=step] em{display:block;position:absolute;grid-column:auto;top:75px;left:0;right:0;text-align:left;pointer-events:none}
+.film-parts{padding-bottom:89px}
+}
+@media(max-width:380px){.film-parts{padding-bottom:106px}}
+
+</style>
+</head>
+<body id="top">
+<header><nav aria-label="主导航">
+<a class="brand" aria-label="周超雄" data-local href="index.html#top"><svg viewBox="0 0 28 22" aria-hidden="true"><circle fill="currentColor" cx="20" cy="5" r="4"/><path fill="none" stroke="currentColor" stroke-width="2" d="M1 19 10 5l9 14H1m14-6 3-3 8 9h-8"/></svg><span data-en="CHAOXIONG ZHOU">周超雄</span></a>
+<a data-local href="index.html#research" data-en="Research">研究</a>
+<a data-local href="index.html#experience" data-en="Experience">经历</a>
+<a data-local href="index.html#education" data-en="Education">教育</a>
+<button id="language" lang="en" aria-label="Switch to English" type="button">EN</button>
+</nav></header>
+<main>
+<a class="back" data-local href="index.html#research"><span data-en="← Research">← 研究成果</span></a>
+<div class="meta">ESWA 2026 &nbsp; / &nbsp; CoRD-DST</div>
+<h1 data-en="Few-shot dialogue state tracking via context ranking and dynamic contrastive decoding">基于上下文排序与动态对比解码的少样本对话状态追踪</h1>
+<p class="lead" data-en="When a user changes their mind, a dialogue system has to find the turn that matters and distinguish the current request from earlier alternatives. How can it learn both skills from a handful of labeled conversations?">当用户在对话中反复修改需求，模型要找到关键的那一轮，还要区分当前选择和已经失效的选项。只有少量标注对话时，怎样让模型学会这两件事？</p>
+<p class="authors">Zhanghui Liu, <b>Chaoxiong Zhou</b>, Yuzhong Chen, Zeping Zheng</p>
+<p class="affil" data-en="Fuzhou University · Expert Systems with Applications, 300 (2026), 130197">福州大学 · Expert Systems with Applications, 300 (2026), 130197</p>
+<div class="links"><a href="https://doi.org/10.1016/j.eswa.2025.130197" data-en="Paper ↗">论文原文 ↗</a><a href="https://github.com/ChaoxiongZhou/CoRD-DST" data-en="Code ↗">开源代码 ↗</a><a href="#citation">BibTeX ↓</a></div>
+<div id="walkthrough" hidden>
+<div class="film-left">
+<div class="film-frame">
+<svg id="diagram" viewBox="0 0 440 430" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div class="film-tools">
+<button id="film-toggle" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 3L17 10L5 17Z"/></svg></button>
+<input id="film-seek" type="range" min="0" max="40" value="0" step="0.01">
+<time id="film-time">0:00 / 0:40</time>
+</div>
+</div>
+<ol class="film-parts"></ol>
+</div>
+<div class="contents"><a href="#problem" data-en="Problem">研究问题</a><a href="#method" data-en="Method">方法框架</a><a href="#results" data-en="Results">实验结果</a><a href="#analysis" data-en="Analysis">消融与分析</a><a href="#cases" data-en="Case studies">案例研究</a></div>
+<section id="problem">
+<h2 data-en="1  Tracking a moving goal">1　研究问题：需求会随对话变化</h2>
+<p data-en="A dialogue state tracker records a user’s current requirements as fields called slots. In Fig. 1, a guest first asks for a guest house in the north. After discussing prices, they switch to a four-star hotel in the centre. The tracker must update the area and price while retaining the rest of the request.">任务型对话系统把用户需求记成一组字段，称为「槽」。图 1 中，用户起初想在城北找一家旅馆，讨论价格后又改为市中心的四星住宿。对话状态追踪需要逐轮更新区域、价位等信息，同时保留仍然有效的条件。</p>
+<figure class="paperfig narrow"><a href="assets/fig-1.png"><img src="assets/fig-1.png" width="1180" height="1088" alt="MultiWOZ · Dialogue and state changes"></a><figcaption data-en="Fig. 1 · Each row pairs a turn with the slots it adds or changes. Select any figure to enlarge it.">图 1　每轮对话与新增或变化的槽值。点击文中任一原图可放大查看。</figcaption></figure>
+<p data-en="Two problems arise with limited annotations. Earlier values are often plausible answers to the same question. And although the full conversation preserves useful context, it also contains distracting turns. CoRD-DST addresses the first problem by learning from likely mistakes and the second by learning to rank turns.">在少样本条件下，旧值与新值往往都像正确答案，模型很难区分。保留完整历史又会引入无关信息。CoRD-DST 让模型学习常见的错误模式，同时学习每轮对话对当前槽值的贡献。</p>
+</section>
+<section id="method">
+<h2 data-en="2  The three stages of CoRD-DST">2　CoRD-DST 的三阶段框架</h2>
+<p data-en="Select a stage to explore how CoRD-DST constructs training signals, jointly trains two tasks, and combines predictions at inference time (Fig. 2).">选择下方阶段，查看 CoRD-DST 如何构造监督信号、联合训练两个任务，以及在推理时融合两路预测（图 2）。</p>
+<div class="stages" role="group" aria-label="CoRD-DST">
+<button data-part="1" aria-pressed="true" data-en="I  Data">Ⅰ 数据</button><button data-part="2" aria-pressed="false" data-en="II  Training">Ⅱ 训练</button><button data-part="3" aria-pressed="false" data-en="III  Inference">Ⅲ 推理</button>
+</div>
+<figure class="paperfig framework" data-stage="1"><a href="assets/fig-2-1.png"><img src="assets/fig-2-1.png" width="2364" height="904" alt="CoRD-DST · Data construction"></a><a href="assets/fig-2-2.png" hidden><img src="assets/fig-2-2.png" width="2364" height="660" alt="CoRD-DST · Multi-task training"></a><a href="assets/fig-2-3.png" hidden><img src="assets/fig-2-3.png" width="2364" height="692" alt="CoRD-DST · Inference"></a><figcaption aria-live="polite"><span data-en="I · A dialogue produces positive and negative examples and a ranking label for each slot.">Ⅰ　同一条对话生成正负样本，以及针对每个槽的轮次排序标签。</span><span hidden data-en="II · The language model head predicts slot values. The ranking head scores dialogue turns.">Ⅱ　语言模型头生成槽值，排序头对各轮对话的贡献打分。</span><span hidden data-en="III · The model contrasts token scores from a positive and a negative instruction.">Ⅲ　同一模型在两条指令下分别预测，逐词元对比两路分数。</span></figcaption></figure>
+<h3 data-en="I  Construct adversarial examples and ranking labels">Ⅰ　构造对抗样本与排序标签</h3>
+<p data-en="For each positive example, a second instruction asks for an intentionally wrong value. We first look for an outdated value in recent turns. If none is suitable, we mine a semantically similar alternative, then fall back to a random incorrect value. This gives the model examples of errors it might actually make.">对每个正样本，我们用另一条指令要求模型故意给出错误槽值。负样本优先取近期历史中已经失效的值，其次选择语义相似的困难负例，最后才随机采样其他值。这样构造的错误更接近模型实际会犯的错误。</p>
+<p data-en="Each slot gets its own ranking labels. A change receives more weight than an unchanged valid value. We discount older turns and normalize the scores across the dialogue.">每个槽都有自己的排序标签。槽值发生变化的轮次权重更高，维持有效值的轮次也有贡献。随后按时间衰减并归一化，让近期信息获得更多权重。</p>
+<h3 data-en="II  Train generation and ranking together">Ⅱ　联合训练槽值生成与轮次排序</h3>
+<p data-en="We fine-tune a LLaMA backbone with LoRA. Adversarial instruction tuning teaches the model to generate correct and plausible incorrect values under different instructions. A separate ranking head reads a marker after each turn and learns the relative importance of all turns for a slot.">我们用 LoRA 微调 LLaMA。对抗指令微调让模型根据不同指令生成正确值或容易混淆的错误值。辅助排序头读取每轮结束处的标记，学习各轮对目标槽的相对重要性。</p>
+<div class="equation">L<sub>total</sub> = L<sub>DST</sub> + λ L<sub>rank</sub></div>
+<p data-en="The ranking task shapes how the model reads context during training. At inference time, it still sees the full conversation.">排序任务通过训练影响模型对上下文的理解。推理时，模型仍能看到完整的对话历史。</p>
+<h3 data-en="III  Decode with a dynamic contrast">Ⅲ　动态对比解码（DCD）</h3>
+<p data-en="At each step, the same model scores the next token under positive and negative instructions. We amplify the positive scores and subtract a weighted negative score. This reduces the influence of tokens that the model favors when asked to make a mistake.">同一模型在正负指令下分别预测下一个词元。我们放大正向分数，再减去加权的负向分数，使模型在被要求故意答错时偏爱的候选词元受到抑制。</p>
+<div class="equation">z<sub>t</sub> = (1 + β<sub>t</sub>) z<sub>t</sub><sup>+</sup> − β<sub>t</sub> z<sub>t</sub><sup>−</sup></div>
+<p data-en="The less the two distributions differ, the stronger the suppression. We use one minus their Jensen–Shannon divergence and smooth it over successive tokens with an exponential moving average to obtain β.">两路分布越接近，抑制力度越强。我们用 1 减去两路分布的 Jensen–Shannon 散度，并对连续词元的结果做指数移动平均，得到动态抑制系数 β。</p>
+</section>
+<section id="results">
+<h2 data-en="3  Few-shot results">3　少样本实验结果</h2>
+<p data-en="We fine-tuned 1B, 3B and 8B models on 1%, 5% or 10% of the training dialogues in MultiWOZ 2.1 and 2.4. Joint goal accuracy (JGA) counts a turn as correct only if every slot matches the annotation.">我们在 MultiWOZ 2.1 和 2.4 上分别抽取 1%、5% 和 10% 的训练对话，微调 1B、3B 和 8B 模型。联合目标准确率（JGA）要求一轮中所有槽值都与标注一致，错一个槽就算整轮预测错误。</p>
+<div class="chart">
+<div class="dataset" role="group" aria-label="MultiWOZ"><button aria-pressed="false">MultiWOZ 2.1</button><button aria-pressed="true">MultiWOZ 2.4</button></div>
+<div class="legend"><span data-en="Training data">训练对话占比</span><span>1%</span><span>5%</span><span>10%</span></div>
+<div class="plot" aria-live="polite"></div>
+<small data-en="Table 2 · CoRD-DST joint goal accuracy (%). Bars share a 0–100% scale.">据论文表 2 绘制 · CoRD-DST 联合目标准确率（%）。所有条形采用 0–100% 的同一刻度。</small>
+</div>
+<p data-en="On MultiWOZ 2.4 with 10% of the data, CoRD-DST-8B reached 72.22% JGA, compared with 62.45% for LDST and 62.50% for RefPyDST. With just 1%, RefPyDST led at 55.20% versus 50.68% for CoRD-DST-8B.">在 MultiWOZ 2.4 的 10% 训练设置下，CoRD-DST-8B 达到 72.22%，LDST 和 RefPyDST 分别为 62.45% 和 62.50%。当训练占比降到 1% 时，RefPyDST 以 55.20% 领先于 CoRD-DST-8B 的 50.68%。</p>
+<p data-en="The 3B model reached 65.67% with 10% of the data but fell to 35.38% with 1%. A possible explanation is that a smaller model trained on very few examples struggles to follow the two instructions consistently.">3B 模型在这两种设置下分别达到 65.67% 和 35.38%。一种可能的解释是，模型规模和标注数据同时受限时，模型较难稳定地区分正负指令。</p>
+</section>
+<section id="analysis">
+<h2 data-en="4  Which components matter?">4　消融实验与结果分析</h2>
+<p data-en="We removed one component at a time from the 8B model trained on 10% of the dialogues. Removing dynamic contrastive decoding caused the largest drop on both datasets. On MultiWOZ 2.4, JGA fell by 9.94 percentage points.">在使用 10% 训练对话的 8B 模型上，我们逐项移除关键组件。两个数据集上，移除动态对比解码带来的降幅都最大。在 MultiWOZ 2.4 上，JGA 下降了 9.94 个百分点。</p>
+<table><caption data-en="Table 3 · Ablations, JGA (%)">论文表 3 节选 · 消融实验 JGA（%）</caption>
+<thead><tr><th scope="col" data-en="Model">模型设置</th><th scope="col">MultiWOZ 2.1</th><th scope="col">MultiWOZ 2.4</th></tr></thead>
+<tbody><tr><th scope="row">CoRD-DST</th><td><b>54.40</b></td><td><b>72.22</b></td></tr>
+<tr><th scope="row" data-en="No ranking task">移除排序任务</th><td>53.88</td><td>71.17</td></tr>
+<tr><th scope="row" data-en="Fixed suppression">固定抑制系数</th><td>53.43</td><td>68.73</td></tr>
+<tr><th scope="row" data-en="No contrastive decoding">移除对比解码</th><td>49.48</td><td>62.28</td></tr></tbody></table>
+<h3 data-en="Which slots benefit from contrastive decoding?">哪些槽值更受益于对比解码？</h3>
+<p data-en="A fixed weight treats every slot alike. Figure 3 compares ordinary decoding, fixed contrast and dynamic contrast. Figure 4 shows the ten slots with the largest gains on MultiWOZ 2.4. Hotel type stands out, followed by restaurant cuisine and attraction type.">固定抑制系数对所有槽一视同仁。图 3 对比常规解码、固定系数对比解码和动态对比解码。图 4 列出 MultiWOZ 2.4 上准确率提升最大的十个槽，酒店类型最突出，其次是餐厅菜系和景点类型。</p>
+<div class="twoplots">
+<figure class="paperfig"><a href="assets/fig-3.png"><img src="assets/fig-3.png" width="1168" height="696" alt="RD, CD, DCD · Slot accuracy"></a><figcaption data-en="Fig. 3 · Accuracy by slot and decoding method.">图 3　各槽在三种解码方法下的准确率。</figcaption></figure>
+<figure class="paperfig"><a href="assets/fig-4.png"><img src="assets/fig-4.png" width="1200" height="692" alt="MultiWOZ 2.4 · Top ten accuracy gains"></a><figcaption data-en="Fig. 4 · Ten slots with the largest gains.">图 4　准确率提升最大的十个槽。</figcaption></figure>
+</div>
+<h3 data-en="When does context ranking help?">什么时候需要上下文排序？</h3>
+<p data-en="For conversations of one to three turns, the curves nearly overlap. The effect of the ranking task is clearer in conversations of four to eight turns, where earlier requests compete with more recent updates.">在 1–3 轮的短对话中，几条曲线几乎重合。到了 4–8 轮，早期需求和后续修改更容易发生冲突，加入排序任务后，错误样本数的下降更明显。</p>
+<figure class="paperfig medium"><a href="assets/fig-5.png"><img src="assets/fig-5.png" width="1164" height="700" alt="Error counts by number of turns"></a><figcaption data-en="Fig. 5 · Error counts by dialogue length, with and without ranking.">图 5　按对话长度统计的错误样本数，对比加入排序任务前后的变化。</figcaption></figure>
+<h3 data-en="Does the approach transfer to another dataset?">换到另一个数据集，表现如何？</h3>
+<p data-en="The Schema-Guided Dialogue dataset covers 16 domains. With 10% of its training data, CoRD-DST scored 92.78% JGA, 2.03 points above LDST at 90.75% (Table 5).">SGD 数据集涵盖 16 个领域。使用其中 10% 的训练数据时，CoRD-DST 的 JGA 为 92.78%，比相同数据比例下的 LDST（90.75%）高 2.03 个百分点（表 5）。</p>
+</section>
+<section id="cases">
+<h2 data-en="5  Case studies on MultiWOZ 2.4">5　MultiWOZ 2.4 案例分析</h2>
+<div class="case-heading">
+<h3 data-en="Travel date · Context ranking">乘车日期 · 上下文排序</h3>
+<a class="source-fig" href="assets/fig-8.png" data-en="View Fig. 8">查看原图 8</a>
+</div>
+<p data-en="The passenger asked to travel on Tuesday, but the system booked a Friday train. While making a restaurant reservation, the passenger clarified that both bookings should be for Tuesday. The system then rebooked the train.">用户要求周二出发，系统却订了周五的车票。后来预订餐厅时，用户明确说火车票和餐位都要订在周二，系统随即改签了车票。</p>
+<dl class="comparison">
+<div><dt data-en="Without ranking (LTR)">移除排序任务（LTR）</dt><dd data-en="Friday">周五</dd></div>
+<div><dt data-en="Full CoRD-DST">完整模型</dt><dd data-en="Tuesday">周二</dd></div>
+</dl>
+<p class="finding" data-en="Without ranking, the model kept the original booking date. The full model picked up the correction even though the conversation had moved on to restaurants.">移除排序任务后，模型沿用了首次订票的日期。完整模型识别出了餐厅预订对话中对乘车日期的更正。</p>
+<div class="case-heading">
+<h3 data-en="Departure city · Contrastive decoding">出发地 · 动态对比解码</h3>
+<a class="source-fig" href="assets/fig-9.png" data-en="View Fig. 9">查看原图 9</a>
+</div>
+<p data-en="The passenger asked to travel from Leicester to Cambridge, then accepted a train going the other way. The MultiWOZ annotation uses the original request and lists Leicester as the departure city.">用户最初说要从莱斯特去剑桥，随后却接受了系统推荐的反向车次。这个样本的标注沿用了用户最初的请求，将莱斯特记为出发地。</p>
+<dl class="comparison">
+<div><dt data-en="Without DCD">移除动态对比解码（DCD）</dt><dd data-en="Cambridge">剑桥</dd></div>
+<div><dt data-en="Full CoRD-DST">完整模型</dt><dd data-en="Leicester">莱斯特</dd></div>
+</dl>
+<p class="finding" data-en="The predictions diverged at the first token. Dynamic contrastive decoding (DCD) ranked “le” ahead of “cam”, leading the model to generate Leicester and match the annotation.">两种预测从第一个词元就出现了差异。动态对比解码将「le」排到「cam」之前，模型由此生成了与标注一致的 Leicester（莱斯特）。</p>
+</section>
+<section>
+<h2 data-en="6  Limitations and next steps">6　局限与后续方向</h2>
+<p data-en="The ranking labels depend on explicit changes in slot values. A user can reinforce a preference without changing its value, so the rule may underestimate an important confirmation. A semantic signal could help capture these subtler updates.">目前的排序标签主要依赖槽值是否显式变化。用户再次确认某个选择时，槽值可能保持不变，规则就容易低估这轮对话的作用。后续可以引入语义信号，识别这类隐含的需求强化。</p>
+</section>
+<dialog id="viewer"><div class="viewer-tools"><button id="zoom" data-en="Zoom" type="button" aria-pressed="false">缩放</button><button id="close" data-en="Close ×" type="button">关闭 ×</button></div><div class="canvas"><img alt=""></div></dialog>
+<section id="citation">
+<h2>BibTeX</h2>
+<pre><code>@article{liu2026corddst,
+  title = {Few-shot dialogue state tracking via context ranking and dynamic contrastive decoding},
+  author = {Liu, Zhanghui and Zhou, Chaoxiong and Chen, Yuzhong and Zheng, Zeping},
+  journal = {Expert Systems with Applications},
+  volume = {300},
+  pages = {130197},
+  year = {2026},
+  doi = {10.1016/j.eswa.2025.130197}
+}</code></pre>
+<a class="back" data-local href="index.html#research" data-en="← Back to research">← 返回研究成果</a>
+</section>
+</main>
+<footer><span>© 2026 <span data-en="Chaoxiong Zhou">周超雄</span></span><a href="#top" data-en="Back to top ↑">回到顶部 ↑</a></footer>
+<script>
+const toggle = document.getElementById('language');
+const translated = [...document.querySelectorAll('[data-en]')].map(node => [node, node.textContent]);
+const description = document.querySelector('meta[name="description"]');
+const originalDescription = description.content;
+function setLanguage(language) {
+  const english = language === 'en';
+  document.querySelector('.brand').setAttribute('aria-label',english?'Chaoxiong Zhou':'周超雄');
+  document.documentElement.lang = english ? 'en' : 'zh-CN';
+  document.title = english ? 'CoRD-DST · Chaoxiong Zhou' : 'CoRD-DST · 周超雄';
+  description.content = english ? 'How CoRD-DST combines context ranking and dynamic contrastive decoding for few-shot dialogue state tracking.' : originalDescription;
+  for (const [node, chinese] of translated) node.textContent = english ? node.dataset.en : chinese;
+  document.querySelector('nav').setAttribute('aria-label', english ? 'Main navigation' : '主导航');
+  for(const link of document.querySelectorAll('a[data-local]')) {
+    link.search = english ? '?lang=en' : '?lang=zh';
+  }
+  toggle.textContent = english ? '中文' : 'EN';
+  toggle.lang = english ? 'zh-CN' : 'en';
+  toggle.setAttribute('aria-label', english ? '切换到中文' : 'Switch to English');
+}
+let initial = 'zh';
+try { initial = localStorage.getItem('homepage-language') || initial; } catch {}
+const requested=new URLSearchParams(location.search).get('lang');
+setLanguage(['zh','en'].includes(requested) ? requested : initial);
+toggle.addEventListener('click', () => {
+  const next = document.documentElement.lang === 'en' ? 'zh' : 'en';
+  setLanguage(next);
+  if (requested) {
+    try {history.replaceState(null,'','?lang='+next+location.hash)} catch {}
+  }
+  try { localStorage.setItem('homepage-language', next); } catch {}
+});
+const framework=document.querySelector('.framework');
+const steps=document.querySelectorAll('.stages button');
+steps.forEach((button,i)=>button.onclick=()=>{
+  framework.dataset.stage=button.dataset.part;
+  framework.querySelectorAll("a").forEach((a,j)=>a.hidden=i!==j);
+  steps.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  framework.querySelectorAll('figcaption span').forEach((item,j)=>item.hidden=i!==j);
+});
+const models=['1B','3B','8B'];
+const jga=[
+  [[15.83,35,42.38],[30.68,48.41,50.42],[42.09,50.38,54.40]],
+  [[18.61,42.08,50.08],[35.38,60.20,65.67],[50.68,64.53,72.22]]
+];
+const plot=document.querySelector('.plot');
+plot.innerHTML=models.map(m=>'<div class="group"><b>'+m+'</b>'+[1,5,10].map(p=>'<div class="bar" data-share="'+p+'"><i></i><span></span></div>').join('')+'</div>').join('');
+const datasets=document.querySelectorAll('.dataset button');
+function draw(k){
+  datasets.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
+  plot.querySelectorAll('.bar').forEach((row,i)=>{
+    const score=jga[k][Math.floor(i/3)][i%3].toFixed(2);
+    row.style.setProperty('--n',score+'%');
+    row.querySelector('span').textContent=score;
+    row.title=models[Math.floor(i/3)]+' · '+row.dataset.share+'% · JGA '+score+'%';
+  });
+}
+datasets.forEach((b,k)=>b.onclick=()=>draw(k));draw(1);
+const viewer=document.querySelector('#viewer'), canvas=viewer.querySelector('.canvas'), large=canvas.querySelector('img'), zoom=viewer.querySelector('#zoom');
+function magnify(active){
+  canvas.classList.toggle('large',active);
+  zoom.setAttribute('aria-pressed',String(active));
+  canvas.scrollTo(0,0);
+}
+document.querySelectorAll('.paperfig a,.source-fig').forEach(a=>a.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||!viewer.showModal)return;
+  e.preventDefault();large.src=a.href;large.alt=a.querySelector('img')?.alt || a.parentElement.querySelector('h3').textContent;
+  viewer.showModal();magnify(false);
+});
+zoom.onclick=large.onclick=()=>magnify(!canvas.classList.contains('large'));
+viewer.querySelector('#close').onclick=()=>viewer.close();
+viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
+
+</script>
+<script src="assets/cord-film.js"></script>
+</body>
+</html>
